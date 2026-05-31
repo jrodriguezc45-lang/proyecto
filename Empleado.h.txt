@@ -1,0 +1,201 @@
+#pragma once
+
+#include "ConexionBD.h"
+#include <iostream>
+#include <string>
+
+using namespace std;
+
+class Empleado {
+private:
+    int id_empleado;
+    string nombres;
+    string apellidos;
+    int id_puesto;
+    string telefono;
+    string direccion;
+    string cui;
+    string genero;
+    string fecha_nacimiento;
+    string fecha_inicio_labores;
+    string fecha_ingreso;
+
+public:
+    Empleado() {
+        id_empleado = 0;
+        nombres = "";
+        apellidos = "";
+        id_puesto = 0;
+        telefono = "";
+        direccion = "";
+        cui = "";
+        genero = "";
+        fecha_nacimiento = "";
+        fecha_inicio_labores = "";
+        fecha_ingreso = "";
+    }
+
+    Empleado(int id, string nom, string ape, string dir, string tel, string cui_emp, string gen, string nac, int puesto, string inicio, string ingreso) {
+        id_empleado = id;
+        nombres = nom;
+        apellidos = ape;
+        direccion = dir;
+        telefono = tel;
+        cui = cui_emp;
+        genero = gen;
+        fecha_nacimiento = nac;
+        id_puesto = puesto;
+        fecha_inicio_labores = inicio;
+        fecha_ingreso = ingreso;
+    }
+
+    void setIdEmpleado(int id) { id_empleado = id; }
+    void setNombres(string nom) { nombres = nom; }
+    void setApellidos(string ape) { apellidos = ape; }
+    void setIdPuesto(int puesto) { id_puesto = puesto; }
+    void setTelefono(string tel) { telefono = tel; }
+    void setDireccion(string dir) { direccion = dir; }
+    void setCui(string cui_emp) { cui = cui_emp; }
+    void setGenero(string gen) { genero = gen; }
+    void setFechaNacimiento(string fecha) { fecha_nacimiento = fecha; }
+    void setFechaInicioLabores(string fecha) { fecha_inicio_labores = fecha; }
+    void setFechaIngreso(string fecha) { fecha_ingreso = fecha; }
+
+    int getIdEmpleado() { return id_empleado; }
+    string getNombres() { return nombres; }
+    string getApellidos() { return apellidos; }
+    int getIdPuesto() { return id_puesto; }
+    string getTelefono() { return telefono; }
+    string getDireccion() { return direccion; }
+    string getCui() { return cui; }
+    string getGenero() { return genero; }
+    string getFechaNacimiento() { return fecha_nacimiento; }
+    string getFechaInicioLabores() { return fecha_inicio_labores; }
+    string getFechaIngreso() { return fecha_ingreso; }
+
+    void crear() {
+        int q_estado = 0;
+        ConexionBD cn = ConexionBD();
+        cn.abrir_conexion();
+
+        if (cn.getConector()) {
+            string consulta = "INSERT INTO empleados(nombres,apellidos,direccion,telefono,cui,genero,fecha_nacimiento,id_puesto,fecha_inicio_labores,fecha_ingreso) VALUES ('" +
+                cn.escapar(nombres) + "','" + cn.escapar(apellidos) + "','" +
+                cn.escapar(direccion) + "','" + cn.escapar(telefono) + "','" +
+                cn.escapar(cui) + "','" + cn.escapar(genero) + "','" +
+                cn.escapar(fecha_nacimiento) + "'," + to_string(id_puesto) + ",'" +
+                cn.escapar(fecha_inicio_labores) + "','" +
+                cn.escapar(fecha_ingreso) + "');";
+            q_estado = mysql_query(cn.getConector(), consulta.c_str());
+
+            if (!q_estado) {
+                cout << "Empleado ingresado exitosamente." << endl;
+            }
+            else {
+                cout << "Error al ingresar empleado: " << mysql_error(cn.getConector()) << endl;
+            }
+        }
+        else {
+            cout << "Conexion fallida." << endl;
+        }
+
+        cn.cerrar_conexion();
+    }
+
+    void leer() {
+        int q_estado = 0;
+        MYSQL_ROW fila;
+        MYSQL_RES* resultado;
+        ConexionBD cn = ConexionBD();
+        cn.abrir_conexion();
+
+        if (cn.getConector()) {
+            string consulta =
+                "SELECT e.id_empleado, e.nombres, e.apellidos, p.puesto, e.direccion, e.telefono, "
+                "e.cui, e.genero, e.fecha_nacimiento, e.fecha_inicio_labores, e.fecha_ingreso "
+                "FROM empleados e INNER JOIN puestos p ON e.id_puesto=p.id_puesto "
+                "ORDER BY e.id_empleado;";
+            q_estado = mysql_query(cn.getConector(), consulta.c_str());
+
+            if (!q_estado) {
+                resultado = mysql_store_result(cn.getConector());
+                cout << "\n----- LISTADO DE EMPLEADOS -----" << endl;
+                cout << "ID | Nombres | Apellidos | Puesto | Direccion | Telefono | CUI | Genero | Nacimiento | Inicio labores | Ingreso" << endl;
+
+                while ((fila = mysql_fetch_row(resultado))) {
+                    cout << fila[0] << " | " << fila[1] << " | " << fila[2] << " | "
+                        << fila[3] << " | " << (fila[4] ? fila[4] : "") << " | "
+                        << (fila[5] ? fila[5] : "") << " | " << (fila[6] ? fila[6] : "") << " | "
+                        << (fila[7] ? fila[7] : "") << " | " << (fila[8] ? fila[8] : "") << " | "
+                        << (fila[9] ? fila[9] : "") << " | " << (fila[10] ? fila[10] : "") << endl;
+                }
+
+                mysql_free_result(resultado);
+            }
+            else {
+                cout << "Error al consultar empleados: " << mysql_error(cn.getConector()) << endl;
+            }
+        }
+        else {
+            cout << "Conexion fallida." << endl;
+        }
+
+        cn.cerrar_conexion();
+    }
+
+    void actualizar() {
+        int q_estado = 0;
+        ConexionBD cn = ConexionBD();
+        cn.abrir_conexion();
+
+        if (cn.getConector()) {
+            string consulta = "UPDATE empleados SET nombres='" + cn.escapar(nombres) +
+                "', apellidos='" + cn.escapar(apellidos) +
+                "', direccion='" + cn.escapar(direccion) +
+                "', telefono='" + cn.escapar(telefono) +
+                "', cui='" + cn.escapar(cui) +
+                "', genero='" + cn.escapar(genero) +
+                "', fecha_nacimiento='" + cn.escapar(fecha_nacimiento) +
+                "', id_puesto=" + to_string(id_puesto) +
+                ", fecha_inicio_labores='" + cn.escapar(fecha_inicio_labores) +
+                "', fecha_ingreso='" + cn.escapar(fecha_ingreso) +
+                "' WHERE id_empleado=" + to_string(id_empleado) + ";";
+            q_estado = mysql_query(cn.getConector(), consulta.c_str());
+
+            if (!q_estado) {
+                cout << "Empleado actualizado exitosamente." << endl;
+            }
+            else {
+                cout << "Error al actualizar empleado: " << mysql_error(cn.getConector()) << endl;
+            }
+        }
+        else {
+            cout << "Conexion fallida." << endl;
+        }
+
+        cn.cerrar_conexion();
+    }
+
+    void borrar() {
+        int q_estado = 0;
+        ConexionBD cn = ConexionBD();
+        cn.abrir_conexion();
+
+        if (cn.getConector()) {
+            string consulta = "DELETE FROM empleados WHERE id_empleado=" + to_string(id_empleado) + ";";
+            q_estado = mysql_query(cn.getConector(), consulta.c_str());
+
+            if (!q_estado) {
+                cout << "Empleado eliminado exitosamente." << endl;
+            }
+            else {
+                cout << "Error al eliminar empleado: " << mysql_error(cn.getConector()) << endl;
+            }
+        }
+        else {
+            cout << "Conexion fallida." << endl;
+        }
+
+        cn.cerrar_conexion();
+    }
+};
